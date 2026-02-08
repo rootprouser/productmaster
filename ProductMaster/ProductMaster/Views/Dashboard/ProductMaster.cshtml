@@ -1,0 +1,196 @@
+﻿
+@{
+    ViewData["Title"] = "ProductMaster";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+<style>
+    .tablecss {
+        font-family: arial, sans-serif;
+        border-collapse: collapse;
+        width: 100%;
+    }
+
+    td, th {
+        border: 1px solid #dddddd;
+        text-align: left;
+        padding: 8px;
+    }
+
+    .tr:nth-child(even) {
+        background-color: #dddddd;
+    }
+</style>
+<table>
+    <tr>
+        <td colspan="2" style="text-align:center;"><h1>ProductMaster</h1></td>
+    </tr>
+    <tr>
+        <td>Product Name</td>
+        <td><input type="text" id="txtproductName" />
+            <input type="hidden" id="hdnproductId" value="0"/>
+        </td>
+    </tr>
+    <tr>
+        <td>Group</td>
+        <td>
+            <select name="group" id="ddlgroup">
+                <option value="0">Select</option>
+                <option value="1">Saab</option>
+                <option value="2">Mercedes</option>
+            </select>
+        </td>
+    </tr>
+    <tr>
+        <td>Is Active?</td>
+        <td>
+            <input type="checkbox" id="chkIsActive" checked/>
+        </td>
+    </tr>
+    <tr>
+        <td colspan="2" style="text-align:center;"><input type="button" onclick="return InsUpdProductMaster();" value="Save" /></td>
+    </tr>
+</table>
+<br />
+<br />
+
+<table id="myTable" class="tablecss">
+    <thead>
+        <tr>
+            <th>Product Name</th>
+            <th>Group Name</th>
+            <th>Is Active?</th>
+            <th>Edit</th>
+            <th>Delete</th>
+        </tr>
+    </thead>
+    <tbody id="tbData">
+    </tbody>
+</table>
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+<script>
+    function EditData(productId, productName, groupId, isActive) {
+        $('#hdnproductId').val(productId);
+        $('#txtproductName').val(productName);
+        $('#ddlgroup').val(groupId);
+        $('#chkIsActive').prop('checked', isActive);
+    }
+
+    function DeleteData(productId) {
+        var myusername = {
+            productId: productId,
+            userId: 1
+        };
+        $.ajax({
+            type: "POST",
+            url: "/Dashboard/DeleteProduct",
+            data: myusername,
+            cache: false,
+            success: function (data) {
+                if (!data.isSuccess) {
+                    alert(data.message);
+                } else {
+                    getProductList();
+                }
+            }
+        });
+    }
+
+    function getProductList() {
+        $.ajax({
+            type: "POST",
+            url: "/Dashboard/getProductList",
+            cache: false,
+            success: function (data) {
+                if (!data.isSuccess) {
+                    alert(data.message);
+                } else {
+                    $('#myTable tbody').empty();
+
+                    var productData = JSON.parse(data.retData);
+
+                    $.each(productData, function (index, items) {
+                        var productId = items.productId;
+                        var productName = items.productName;
+                        var groupId = items.groupId;
+                        var groupName = '';
+                        var isActive = items.isActive;
+                        var Status = '';
+
+                        if (groupId == 0) {
+                            groupName = 'Select';
+                        } else if (groupId == 1) {
+                            groupName = 'Saab';
+                        } else if (groupId == 2) {
+                            groupName = 'Mercedes';
+                        }
+
+                        if (isActive) {
+                            Status = 'Active';
+                        } else {
+                            Status = 'InActive';
+                        }
+
+                        var row = `
+                            <tr>
+                                <td>${productName}</td>
+                                <td>${groupName}</td>
+                                <td>${Status}</td>
+                                <td><input type="button" onclick="return EditData(${productId}, '${productName}', ${groupId}, ${isActive});" value="Edit" /></td>
+                                <td><input type="button" onclick="return DeleteData(${productId});" value="Delete" /></td>
+                            </tr>`;
+
+                        $('#myTable tbody').append(row);
+                    });
+                }
+            }
+        });
+    }
+
+    function InsUpdProductMaster() {
+        var action = 0, Active = true;
+        if ($('#hdnproductId').val() != 0) {
+            action = 1;
+        }
+        if (!$('#chkIsActive').prop('checked')) {
+            Active = false;
+        }
+
+        var myusername = {
+            action: action,
+            productId: $('#hdnproductId').val(),
+            productName: $('#txtproductName').val(),
+            groupId: $('#ddlgroup').val(),
+            isActive: Active,
+            userId: 1
+        };
+
+        $.ajax({
+            type: "POST",
+            url: "/Dashboard/InsUpdProductMaster",
+            data: myusername,
+            cache: false,
+            success: function (data) {
+                if (!data.isSuccess) {
+                    alert(data.message);
+                } else {
+                    if ($('#hdnproductId').val() == 0) {
+                        alert('Product inserted successfully');
+                    } else {
+                        alert('Product updated successfully');
+                    }
+                    $('#hdnproductId').val(0);
+                    $('#txtproductName').val('');
+                    $('#ddlgroup').val(0);
+                    $('#chkIsActive').prop('checked', true);
+                    getProductList();
+                }
+            }
+        });
+    }
+
+    // Call getProductList on page load
+    $(document).ready(function () {
+        getProductList();
+    });
+</script>

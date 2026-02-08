@@ -1,0 +1,53 @@
+﻿
+@{
+    ViewData["Title"] = "Registration";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<table>
+    <tr>
+        <td colspan="2" style="text-align:center;"><h1>Registration</h1></td>
+    </tr>
+    <tr>
+        <td>Full Name</td>
+        <td><input type="text" id="txtFullName" /></td>
+    </tr>
+    <tr>
+        <td>Email Id</td>
+        <td><input type="text" id="txtEmail" /></td>
+    </tr>
+    <tr>
+        <td>Password</td>
+        <td><input type="password" id="txtPassword" /></td>
+    </tr>
+    <tr>
+        <td colspan="2" style="text-align:center;"><br /><br /><input type="button" onclick="return registration();" value="Register" /></td>
+    </tr>
+    <tr>
+        <td colspan="2" style="text-align:center;"><a href="/Home/Login">Login</a></td>
+    </tr>
+</table>
+
+<script>
+    function registration(){
+        var myusername = {
+            fullName: $('#txtFullName').val(),
+            emailId : $('#txtEmail').val(),
+            password : $('#txtPassword').val()
+        };
+        $.ajax({
+          type: "POST",
+          url: "/Home/UserRegistration",
+          data: myusername,
+          cache: false,
+          success: function(data){
+             if (!data.isSuccess){
+                 alert(data.message);
+             } else{
+                 alert('User registred successfully');
+                 window.location.href = '/Home/Login/';
+             }
+          }
+        });
+    }
+</script>
